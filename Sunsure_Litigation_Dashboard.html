@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sunsure Energy — Regulatory &amp; Litigation Docket</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<style>
+  :root{
+    --ink:#1a2333;
+    --ink-soft:#2e3a52;
+    --paper:#e9e3d3;
+    --paper-2:#ded5bd;
+    --paper-line:#c9bd9f;
+    --brass:#a8823a;
+    --brass-light:#c9a45c;
+    --burgundy:#7a2e2e;
+    --burgundy-light:#9c4141;
+    --forest:#1f5f74;
+    --forest-light:#3a86a0;
+    --paper-white:#f4efe3;
+    --shadow: 0 8px 24px rgba(26,35,51,0.18);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(26,35,51,0.045) 28px),
+      var(--paper);
+    color:var(--ink);
+    font-family: 'Georgia', 'Iowan Old Style', serif;
+    min-height:100vh;
+  }
+  .mono{ font-family: 'Courier New', Courier, monospace; letter-spacing:0.02em; }
+  .sans{ font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+
+  /* ===== Header ===== */
+  header{
+    padding: 38px 5vw 26px;
+    border-bottom: 3px double var(--ink);
+    position:relative;
+  }
+  .eyebrow{
+    font-family:'Courier New', monospace;
+    text-transform:uppercase;
+    letter-spacing:0.28em;
+    font-size:11px;
+    color:var(--burgundy);
+    margin:0 0 10px;
+  }
+  h1{
+    margin:0;
+    font-size:clamp(28px,4vw,44px);
+    font-weight:400;
+    letter-spacing:0.01em;
+    color:var(--ink);
+  }
+  h1 em{ font-style:italic; color:var(--brass); }
+  .subhead{
+    margin:10px 0 0;
+    font-family: -apple-system, 'Segoe UI', Helvetica, sans-serif;
+    font-size:14px;
+    color:var(--ink-soft);
+    max-width:640px;
+    line-height:1.55;
+  }
+  .docket-seal{
+    position:absolute;
+    top:34px; right:5vw;
+    width:104px; height:104px;
+    border:2.5px solid var(--burgundy);
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    text-align:center;
+    transform:rotate(-8deg);
+    opacity:0.85;
+    font-family:'Courier New',monospace;
+  }
+  .docket-seal:before{
+    content:"";
+    position:absolute; inset:6px;
+    border:1px solid var(--burgundy);
+    border-radius:50%;
+  }
+  .docket-seal-text{
+    font-size:10px;
+    letter-spacing:0.14em;
+    color:var(--burgundy);
+    line-height:1.5;
+    text-transform:uppercase;
+  }
+  .docket-seal-text b{ font-size:20px; display:block; font-family:'Georgia',serif; letter-spacing:0; }
+
+  /* ===== KPI Strip ===== */
+  .kpi-strip{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:0;
+    margin: 0 5vw;
+    border:1.5px solid var(--ink);
+    border-top:none;
+    background:var(--paper-white);
+  }
+  .kpi{
+    padding:20px 18px;
+    border-right:1px solid var(--paper-line);
+    cursor:pointer;
+    transition: background .15s ease;
+    position:relative;
+  }
+  .kpi:last-child{ border-right:none; }
+  .kpi:hover{ background:var(--paper-2); }
+  .kpi.active{ background:var(--ink); }
+  .kpi.active .kpi-label, .kpi.active .kpi-num{ color:var(--paper-white); }
+  .kpi-label{
+    font-family:-apple-system,'Segoe UI',sans-serif;
+    text-transform:uppercase;
+    font-size:10.5px;
+    letter-spacing:0.12em;
+    color:var(--ink-soft);
+    margin:0 0 8px;
+  }
+  .kpi-num{
+    font-size:32px;
+    font-family:'Georgia',serif;
+    color:var(--ink);
+    line-height:1;
+  }
+  .kpi-num sub{ font-size:14px; color:var(--brass); font-family:'Courier New',monospace; }
+
+  /* ===== Main grid ===== */
+  main{
+    padding: 30px 5vw 60px;
+    display:grid;
+    grid-template-columns: 1fr;
+    gap:26px;
+  }
+  .panel{
+    background:var(--paper-white);
+    border:1.5px solid var(--ink);
+    box-shadow: var(--shadow);
+  }
+  .panel-head{
+    padding:14px 20px;
+    border-bottom:1px solid var(--paper-line);
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    background:linear-gradient(180deg, var(--paper-2), var(--paper-white));
+  }
+  .panel-title{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.14em;
+    font-family:-apple-system,'Segoe UI',sans-serif;
+    color:var(--ink);
+    font-weight:600;
+  }
+  .panel-note{
+    font-family:'Courier New',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+  }
+  .charts-row{
+    display:grid;
+    grid-template-columns: 1fr 1.3fr 1.3fr;
+    gap:26px;
+  }
+  .chart-wrap{ padding:18px 18px 8px; height:230px; }
+
+  @media (max-width: 980px){
+    .charts-row{ grid-template-columns:1fr; }
+    .kpi-strip{ grid-template-columns:repeat(2,1fr); }
+    .kpi:nth-child(2){ border-right:none; }
+    .docket-seal{ display:none; }
+  }
+
+  /* ===== Filters ===== */
+  .filter-bar{
+    padding:16px 20px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px 14px;
+    align-items:center;
+    border-bottom:1px solid var(--paper-line);
+    background:var(--paper-2);
+  }
+  .filter-bar input[type=text]{
+    flex:1 1 220px;
+    padding:9px 12px;
+    border:1.5px solid var(--ink);
+    background:var(--paper-white);
+    font-family:'Courier New',monospace;
+    font-size:13px;
+    color:var(--ink);
+  }
+  .filter-bar input[type=text]:focus{ outline:2px solid var(--brass); }
+  .chip{
+    padding:6px 12px;
+    border:1.3px solid var(--ink-soft);
+    border-radius:2px;
+    font-family:-apple-system,'Segoe UI',sans-serif;
+    font-size:11.5px;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    background:var(--paper-white);
+    color:var(--ink-soft);
+    user-select:none;
+    transition:all .12s ease;
+  }
+  .chip:hover{ border-color:var(--brass); color:var(--ink); }
+  .chip.on{ background:var(--ink); color:var(--paper-white); border-color:var(--ink); }
+  .chip.status-pending.on{ background:var(--burgundy); border-color:var(--burgundy); }
+  .chip.status-disposed.on{ background:var(--forest); border-color:var(--forest); }
+  #clearFilters{
+    margin-left:auto;
+    font-family:'Courier New',monospace;
+    font-size:11.5px;
+    color:var(--burgundy);
+    cursor:pointer;
+    text-decoration:underline;
+    background:none; border:none;
+    display:none;
+  }
+
+  /* ===== Case list ===== */
+  .case-list{ padding:6px 0; }
+  .case{
+    border-bottom:1px solid var(--paper-line);
+    padding:16px 24px;
+    cursor:pointer;
+    transition:background .12s ease;
+  }
+  .case:hover{ background:var(--paper-2); }
+  .case:last-child{ border-bottom:none; }
+  .case-row{
+    display:grid;
+    grid-template-columns: 96px 100px 1fr 130px 150px 20px;
+    gap:16px;
+    align-items:center;
+  }
+  @media (max-width:980px){
+    .case-row{ grid-template-columns: 1fr; row-gap:6px; }
+  }
+  .stamp{
+    font-family:'Courier New',monospace;
+    font-size:10.5px;
+    font-weight:bold;
+    letter-spacing:0.08em;
+    text-align:center;
+    padding:5px 4px;
+    border:2px solid;
+    border-radius:3px;
+    text-transform:uppercase;
+    transform:rotate(-3deg);
+  }
+  .stamp.pending{ color:var(--burgundy); border-color:var(--burgundy); }
+  .stamp.disposed{ color:var(--forest); border-color:var(--forest); }
+  .case-date{ font-family:'Courier New',monospace; font-size:12px; color:var(--ink-soft); }
+  .case-title{
+    font-size:14.5px;
+    line-height:1.4;
+    color:var(--ink);
+  }
+  .case-title .case-num{
+    display:block;
+    font-family:'Courier New',monospace;
+    font-size:10.5px;
+    color:var(--brass);
+    letter-spacing:0.03em;
+    margin-bottom:3px;
+    text-transform:uppercase;
+  }
+  .case-forum{
+    font-family:-apple-system,'Segoe UI',sans-serif;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+  }
+  .case-tags{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .tag{
+    font-family:-apple-system,'Segoe UI',sans-serif;
+    font-size:10px;
+    padding:3px 8px;
+    border-radius:10px;
+    background:var(--paper-2);
+    color:var(--ink-soft);
+    border:1px solid var(--paper-line);
+    white-space:nowrap;
+  }
+  .chevron{
+    font-size:16px; color:var(--brass);
+    transition:transform .18s ease;
+    text-align:center;
+  }
+  .case.open .chevron{ transform:rotate(90deg); }
+
+  .case-detail{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .25s ease;
+  }
+  .case.open .case-detail{ max-height:900px; }
+  .case-detail-inner{
+    padding:18px 6px 4px 112px;
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:18px 28px;
+    font-family:-apple-system,'Segoe UI',sans-serif;
+  }
+  @media (max-width:980px){ .case-detail-inner{ grid-template-columns:1fr; padding-left:6px; } }
+  .detail-block h4{
+    margin:0 0 6px;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:var(--brass);
+    font-family:'Courier New',monospace;
+  }
+  .detail-block p{
+    margin:0;
+    font-size:13px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    white-space:pre-line;
+  }
+  .meta-line{
+    font-family:'Courier New',monospace;
+    font-size:12px;
+    color:var(--ink);
+    display:flex;
+    justify-content:space-between;
+    padding:5px 0;
+    border-bottom:1px dashed var(--paper-line);
+  }
+  .meta-line span:first-child{ color:var(--ink-soft); }
+
+  .empty-state{
+    padding:50px 20px;
+    text-align:center;
+    color:var(--ink-soft);
+    font-family:-apple-system,'Segoe UI',sans-serif;
+    font-size:13px;
+  }
+
+  footer{
+    padding:20px 5vw 40px;
+    text-align:center;
+    font-family:'Courier New',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    opacity:0.7;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Sunsure Energy Pvt. Ltd. — Legal &amp; Compliance</p>
+  <h1>Regulatory &amp; <em>Litigation</em> Docket</h1>
+  <p class="subhead">Live register of pending and disposed matters across the SPV portfolio — regulatory petitions, appellate proceedings, and contractual disputes. Click any KPI or chart segment to filter the docket below.</p>
+  <div class="docket-seal">
+    <div class="docket-seal-text"><b id="sealCount">9</b>ON<br>FILE</div>
+  </div>
+</header>
+
+<div class="kpi-strip" id="kpiStrip">
+  <div class="kpi" data-filter="all">
+    <p class="kpi-label">Total Matters</p>
+    <div class="kpi-num" id="kpiTotal">0</div>
+  </div>
+  <div class="kpi" data-filter="status:Pending">
+    <p class="kpi-label">Pending</p>
+    <div class="kpi-num" id="kpiPending">0</div>
+  </div>
+  <div class="kpi" data-filter="status:Disposed">
+    <p class="kpi-label">Disposed</p>
+    <div class="kpi-num" id="kpiDisposed">0</div>
+  </div>
+  <div class="kpi" data-filter="type:Regulatory">
+    <p class="kpi-label">Regulatory</p>
+    <div class="kpi-num" id="kpiRegulatory">0</div>
+  </div>
+  <div class="kpi" data-filter="type:General">
+    <p class="kpi-label">General / Contractual</p>
+    <div class="kpi-num" id="kpiGeneral">0</div>
+  </div>
+</div>
+
+<main>
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-title">Docket at a Glance</span>
+      <span class="panel-note">click a slice or bar to cross-filter →</span>
+    </div>
+    <div class="charts-row">
+      <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+      <div class="chart-wrap"><canvas id="forumChart"></canvas></div>
+      <div class="chart-wrap"><canvas id="subjectChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-title">Case Register</span>
+      <span class="panel-note" id="resultCount">9 of 9 matters</span>
+    </div>
+    <div class="filter-bar">
+      <input type="text" id="searchBox" placeholder="Search title, counsel, description…">
+      <span class="chip status-pending" data-filter="status:Pending">Pending</span>
+      <span class="chip status-disposed" data-filter="status:Disposed">Disposed</span>
+      <span class="chip" data-filter="type:Regulatory">Regulatory</span>
+      <span class="chip" data-filter="type:General">General</span>
+      <button id="clearFilters">clear all filters ✕</button>
+    </div>
+    <div class="case-list" id="caseList"></div>
+    <div class="empty-state" id="emptyState" style="display:none;">No matters match the current filters. Try clearing a filter above.</div>
+  </div>
+</main>
+
+<footer>Sunsure Energy — Regulatory &amp; Litigation Tracker · compiled from internal case register</footer>
+
+<script>
+const DATA = [{"Pending/Disposed": "Pending", "Date of filing": "01.04.2026", "Case Number": "DFR No : 143 / 2026", "Title": "Sunsure Solar Park Od Two Pvt. Ltd vs.  (1)Maharashtra Electricity Regulatory Commission, (2)Maharashtra State Electricity Distribution Company Limited.", "Forum": "APTEL", "Description": " The Appeal challenges the Order dated 25.03.2026 passed by MERC in review proceedings, whereby the MERC has fundamentally altered the banking framework for renewable energy by restricting utilisation of banked solar energy to Solar Hours (0900\u20131700 hrs), thereby rendering the banking facility commercially unworkable and contrary to the MYT Order and applicable regulations.  .", "LDoH": "11.05.2026", "NDoH": "25.05.2025", "Counsel": "Argus Partners (Mazag Andrabi)", "Case Updates": "Vide interim order dated 27.04.2026 passed by APTEL in Appeal Nos. 180, 181 of 2026 etc, stayed recovery of bills and disconnection by MSEDCL from  solar power developers, consumers etc, as per banking regime introduced by MERC vide its Order dtd 25.03.2026 under challenge before APTEL, and directed payment of bills as per earlier existing banking regime, subject to submission of undertaking to pay the bills as per new banking regime within one month of APTELs final order in the appeals before it", "Type": "Regulatory", "Subject-Matter": "Wheeling/Banking ", "Estimated Financial Impact": ""}, {"Pending/Disposed": "Pending", "Date of filing": "01.04.2026", "Case Number": "DFR No. 140/2026", "Title": "National Solar Federation of India and Ors vs. (1)Maharashtra Electricity Regulatory Commission, (2)Maharashtra State Electricity Distribution Company Limited.\n\nCo-Petitioner:  Sunsure Solarpark MH One Pvt. Ltd", "Forum": "APTEL", "Description": " The Appeal challenges the Order dated 25.03.2026 passed by MERC in review proceedings, whereby the MERC has fundamentally altered the banking framework for renewable energy by restricting utilisation of banked solar energy to Solar Hours (0900\u20131700 hrs), thereby rendering the banking facility commercially unworkable and contrary to the MYT Order and applicable regulations. ", "LDoH": "25.05.2026", "NDoH": "Reserved for judgment", "Counsel": "Trilegal (Vishrov Mukherjee)", "Case Updates": "Vide interim order dated 27.04.2026 passed by APTEL in Appeal Nos. 180, 181 of 2026 etc, stayed recovery of bills and disconnection by MSEDCL from  solar power developers, consumers etc, as per banking regime introduced by MERC vide its Order dtd 25.03.2026 under challenge before APTEL, and directed payment of bills as per earlier existing banking regime, subject to submission of undertaking to pay the bills as per new banking regime within one month of APTELs final order in the appeals before it", "Type": "Regulatory", "Subject-Matter": "Wheeling/Banking ", "Estimated Financial Impact": ""}, {"Pending/Disposed": "Disposed", "Date of filing": "28.04.2026", "Case Number": "O.M.P. (I) Comm. No. 187/2026", "Title": "Sunsure Energy Pvt. Ltd. Vs. (1)Vikram Solar Ltd and (2) RBL Bank Ltd.", "Forum": "Delhi High Court", "Description": "Petition under Section 9 of the Arbitration and Conciliation Act, seeking an order restraining RBL from honouring, negotiating, or making any payment or reimbursement pursuant to Letter of Credit No. INLCU0100250674, including any payment to any negotiating,\npresenting, or confirming bank or any person claiming through or under Vikram Solar.\n\nDispute arose as Vikram Solar failed to supply solar modules made with JTPV Solar Cells, as specified under the Module Supply Agreement dtd 14.10.2025 between the parties. Sunsure rejected the supply, after noting discrepancies in the packaging and labeling of the solar cells used by Vikram Solar, which discrepancy was confirmed by JTPV by way of email. ", "LDoH": "04.05.2026", "NDoH": "", "Counsel": "DSK Legal (Dinesh Paradasani)", "Case Updates": "Vide final Order dtd 04.05.2026, the court directed constitution of the arbitral tribunal, and disposed of the petition.", "Type": "General", "Subject-Matter": "Contractual Disputes", "Estimated Financial Impact": ""}, {"Pending/Disposed": "Disposed", "Date of filing": "05.05.2026", "Case Number": "Civil Appeal Nos. 7078 - 7088  of 2026", "Title": "Maharashtra State Electricity Distributional Company Ltd. Vs NSEFI, Sunsure Solar Park OD Pvt Ltd.; Sunsure Solarpark MH One Pvt. Ltd.and Ors.", "Forum": "Supreme Court", "Description": "Appeal against interim order dated 27.04.2026 passed by APTEL in Appeal Nos. 180, 181 of 2026 etc, stayed recovery of bills and disconnection by MSEDCL from  solar power developers, consumers etc, as per banking regime introduced by MERC vide its Order dtd 25.03.2026 under challenge before APTEL, and directed payment of bills as per earlier existing banking regime, subject to submission of undertaking to pay the bills as per new banking regime within one month of APTELs final order in the appeals before it.", "LDoH": "11.05.2026", "NDoH": "", "Counsel": "Trilegal (Vishrov Mukherjee)", "Case Updates": "Dismissed by Order dtd. 11.05.2026.", "Type": "Regulatory", "Subject-Matter": "Wheeling/Banking ", "Estimated Financial Impact": ""}, {"Pending/Disposed": "Pending", "Date of filing": "09.05.2026", "Case Number": "Arbitral Proceedings", "Title": "Sunsure Energy Pvt. Ltd. Vs. Vikram Solar Ltd ", "Forum": "Arbitral Tribunal", "Description": "Arbitration against Vikram Solar under the Module Supply Agreement dtd 15.10.2025, arising out of termination of the agreement by Sunsure on account of incurable breach by Vikram Solar of using non-JTPV Solar Cells in production of the modules, and attempt to pass off counterfeit JTPV Solar Cells instead.\n\nSunsure filed its Statement of Claim, seeking a total compensation of INR  22,26,29,517, and interest @ 12% per annum on the same.", "LDoH": "05.06.2026", "NDoH": "27.08.2026", "Counsel": "DSK Legal (Anand Desai/Ekta Tyagi)", "Case Updates": "By its Order dated 05.06.2026, the Tribunal directed Vikram Solar to deposit the LC amount of INR 7.23 Crores in a fixed deposit, and to maintain the same till final adjudication of the matter.\n\n On 10.0.2026, Sunsure filed its Statement of Claim, seeking a total compensation of INR  22,26,29,517, and interest @ 12% per annum on the same.\n\nOn 12.06.2026, the National Company Law Tribunal (NCLT), Kolkata by its Order, admitted a petition against Vikram Solar for insolvency, and appointed an Interim Resolution Professional (IRP) to manage the company. \n\nAs a consequence, under the Insolvency and Bankruptcy Code, a moratorium applies on all civil proceedings against Vikram Solar, and thus the arbitration shall stand in abeyance.\n\nVikram Solar is reported to have filed an appeal against the Order, which is expected to be heard on 24.06.2026.", "Type": "General", "Subject-Matter": "Contractual Disputes", "Estimated Financial Impact": ""}, {"Pending/Disposed": "Pending", "Date of filing": "14.02.2026", "Case Number": "25/AD/2026", "Title": "Murli Solar Enery Private Limited (MSEPL)", "Forum": "MERC ", "Description": "Petition against MSEDCLs decisions denying Short Term Open Access to Sunsures' customers, ithout any reasoning provided in its denial. in violation of the Open Access regulations.\nSunsure SPVs as well as other similar impacted generators have challenged the denial before MERC by way of petitions.", "LDoH": "01.04.2026", "NDoH": "To be notified", "Counsel": "SKV Law Associates (Shri Venkatesh)", "Case Updates": "MSEDCL and MSLDC have filed their replies in June 2026. Sunsure to file rejoinder to reply filed by MSEDCL. Next date of hearing", "Type": "Regulatory", "Subject-Matter": "Open Access", "Estimated Financial Impact": ""}, {"Pending/Disposed": "Disposed", "Date of filing": "14.10.2025", "Case Number": "226/AD/2025", "Title": "National Solar Federation of India and Ors vs. (1)Maharashtra Electricity Regulatory Commission, (2)Maharashtra State Electricity Distribution Company Limited. \n\nCo-Petitioners: Sunsure Solarpark Twenty-One Pvt. Ltd \nSunsure Solarpark Fifteen Pvt. Ltd. \nSunsure Solarpark Eleven Pvt. Ltd.", "Forum": "MERC ", "Description": "Petition against MSEDCL's rejection of Long Term Open Access for Sunsures customers without any reasoning, in violation of the OA.\nSunsure SPVs, along with the National Solar Federation of India (NSEFI), as well as other similar impacted generators have challenged the denial before MERC by way of petitions.", "LDoH": "", "NDoH": "", "Counsel": "SKV Law Associates (Shri Venkatesh)", "Case Updates": "By final judgment and Order dated 01.07.2026, the petitions were dismissed, giving liberty to the generators to reapply for Green Energy Open Access (GEOA) under LToA category (GEOA-LTOA). MERC has also directed MSETCL to process the applications strictly in accordance with prescribed law and procedure. MSETCL has also been directed to examine any renewed applications in a fair, time-bound, transparent and non-discriminatory manner, strictly in accordance with law viz. Open Access and applicable MERC Regulations.", "Type": "Regulatory", "Subject-Matter": "Open Access", "Estimated Financial Impact": ""}, {"Pending/Disposed": "Pending", "Date of filing": "03.03.2026", "Case Number": "184/MP/2026", "Title": "Sunsure Solarpark RJ One Private Limited vs. Central Transmission Utility of India Limited", "Forum": "CERC", "Description": "Petition filed seeking  seeking directions to Central Transmission Utility of India (CTUIL) to  transfer the Bay Construction to the Transmission Service Provider (TSP).\n\nAs per intimation of final grant of connectivity to Sunsure, Bay Construction was put in the scope of work of Sunsure SPV/Connectivity Holder.", "LDoH": "03.06.2026", "NDoH": "To be notified", "Counsel": "Argus Partners (Mazag Andrabi)", "Case Updates": "By Order dtd 03.06.2026, the CERC issued notice in the matter.", "Type": "Regulatory", "Subject-Matter": "Transmission", "Estimated Financial Impact": ""}, {"Pending/Disposed": "Pending", "Date of filing": "24.06.2026", "Case Number": "123/AD/2026 ", "Title": "National Solar Federation of India and Ors vs. (1)Maharashtra Electricity Regulatory Commission, (2)Maharashtra State Electricity Distribution Company Limited. \n\nCo-Petitioners: Sunsure Energy Private Limited;\n\nAffected Sunsure  SPVs:- (1)  Sunsure Solar Park MH1 Pvt. Ltd. (2) Sunsure Solar Park Eleven Pvt. Ltd. (3) Sunsure Solar Park Fifteen Pvt. Ltd. (4) Sunsure Solar Park Twenty-One Pvt. Ltd. (5) Sunsure Solar Park Twelve Pvt. Ltd.(6)Sunsure Solar Park Seventeen Pvt. Ltd. (7) Sunsure Solar Park Nineteen Pvt. Ltd.\n(8) Sunsure Solar Park Twenty-Eight Pvt. Ltd. (9) Sunsure Solar Park Twenty-Six Pvt. Ltd. (10) Sunsure Solar Park Eighteen Pvt. Ltd. (11) Sunsure Solar Park OD Two Pvt. Ltd. (12) Sunsure Solar Park Twenty Pvt. Ltd. (13) Sunsure Solar Park Twenty-Two Pvt. Ltd. (14) Sunsure Solar Park Thirty-One Pvt. Ltd.\n(15) Netra EnergSunsure Solar Park OD Two Pvt. Ltd.y Pvt. Ltd, (16) Netra Energy Pvt. Ltd., (17) Netra Green Pvt. Ltd. (18) Murli Solar Enery Pvt. Ltd.", "Forum": "MERC ", "Description": "Sunsure, alongwith other affected generators through the National Solar Energy Federation of India (NSEFI) have filed a petition before MERC challenging the Circular dated 25.11.2025 issued by MSEDCL which imposes a minimum contract demand of 2% and billing at 100% industrial tariff, for energy drawn by generators for 'routine activities'. In the petition directions have been sought for (i) generators to maintain contract demand as per requirement, and (ii) billing the generators at 25% of the industrial tariff applicable to consumers, for the auxiliary energy consumed. ", "LDoH": "", "NDoH": "08.07.2026", "Counsel": "Trilegal (Pratyush Singh)", "Case Updates": "", "Type": "Regulatory", "Subject-Matter": "Auxiliary Energy", "Estimated Financial Impact": ""}];
+
+// ---- parse dd.mm.yyyy dates ----
+function parseDate(s){
+  if(!s) return null;
+  const m = String(s).match(/(\d{2})\.(\d{2})\.(\d{4})/);
+  if(!m) return null;
+  return new Date(+m[3], +m[2]-1, +m[1]);
+}
+function fmtDate(s){
+  const d = parseDate(s);
+  if(!d) return s || '—';
+  return d.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+}
+
+const state = { search:'', filters:new Set() };
+
+// ---- palette for charts ----
+const COLORS = {
+  ink:'#1a2333', inkSoft:'#2e3a52', brass:'#a8823a', brassLight:'#c9a45c',
+  burgundy:'#7a2e2e', burgundyLight:'#9c4141', forest:'#1f5f74', forestLight:'#3a86a0',
+  paper:'#f4efe3'
+};
+Chart.register(ChartDataLabels);
+Chart.defaults.font.family = "'Courier New', monospace";
+Chart.defaults.color = COLORS.inkSoft;
+
+function countBy(arr, key){
+  const m = {};
+  arr.forEach(r => { const k = (r[key]||'Unspecified').trim() || 'Unspecified'; m[k] = (m[k]||0)+1; });
+  return m;
+}
+
+// custom plugin: draw total count in the center of the doughnut
+const centerTextPlugin = {
+  id:'centerText',
+  afterDraw(chart){
+    if(chart.config.type !== 'doughnut') return;
+    const {ctx, chartArea:{left,right,top,bottom}} = chart;
+    const total = chart.data.datasets[0].data.reduce((a,b)=>a+b,0);
+    const cx = (left+right)/2, cy = (top+bottom)/2;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = "700 26px Georgia, serif";
+    ctx.fillStyle = COLORS.ink;
+    ctx.fillText(total, cx, cy-8);
+    ctx.font = "11px 'Courier New', monospace";
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText('MATTERS', cx, cy+14);
+    ctx.restore();
+  }
+};
+
+function buildCharts(){
+  const statusCounts = countBy(DATA, 'Pending/Disposed');
+  const statusTotal = Object.values(statusCounts).reduce((a,b)=>a+b,0);
+  const statusColorMap = { Pending: COLORS.burgundy, Disposed: COLORS.forest };
+  statusChart = new Chart(document.getElementById('statusChart'), {
+    type:'doughnut',
+    data:{
+      labels:Object.keys(statusCounts),
+      datasets:[{
+        data:Object.values(statusCounts),
+        backgroundColor:Object.keys(statusCounts).map(l => statusColorMap[l] || COLORS.brass),
+        borderColor: COLORS.paper, borderWidth:3,
+        hoverOffset: 14,
+        hoverBorderColor: COLORS.ink,
+        hoverBorderWidth: 2
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      cutout:'62%',
+      animation:{ animateRotate:true, duration:700 },
+      plugins:{
+        legend:{ position:'bottom', labels:{ boxWidth:12, font:{size:11} } },
+        title:{ display:true, text:'STATUS', font:{size:11, weight:'bold'}, color:COLORS.ink },
+        tooltip:{
+          backgroundColor: COLORS.ink,
+          titleFont:{family:"'Courier New', monospace"},
+          bodyFont:{family:"'Courier New', monospace"},
+          callbacks:{
+            label:(ctx)=> `${ctx.label}: ${ctx.raw} matter${ctx.raw===1?'':'s'} (${Math.round(ctx.raw/statusTotal*100)}%)`
+          }
+        },
+        datalabels:{
+          color:'#f4efe3',
+          font:{ family:"'Courier New', monospace", weight:'bold', size:12 },
+          formatter:(value)=> `${value}\n${Math.round(value/statusTotal*100)}%`,
+          textAlign:'center'
+        }
+      },
+      onHover:(evt, els, chart)=>{
+        chart.canvas.style.cursor = els.length ? 'pointer' : 'default';
+      },
+      onClick:(evt, els)=>{
+        if(!els.length) return;
+        const label = statusChart.data.labels[els[0].index];
+        toggleFilter('status:'+label);
+      }
+    },
+    plugins:[centerTextPlugin]
+  });
+
+  const forumCounts = countBy(DATA, 'Forum');
+  const forumLabels = Object.keys(forumCounts);
+  forumChart = new Chart(document.getElementById('forumChart'), {
+    type:'bar',
+    data:{
+      labels:forumLabels,
+      datasets:[{
+        data:Object.values(forumCounts),
+        backgroundColor: COLORS.brass,
+        hoverBackgroundColor: COLORS.brassLight,
+        borderRadius:2,
+        barThickness: 14
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ display:false },
+        title:{ display:true, text:'MATTERS BY FORUM', font:{size:11, weight:'bold'}, color:COLORS.ink },
+        tooltip:{ backgroundColor: COLORS.ink },
+        datalabels:{
+          anchor:'end', align:'right',
+          color: COLORS.ink,
+          font:{ family:"'Courier New', monospace", weight:'bold', size:11 }
+        }
+      },
+      layout:{ padding:{ right: 18 } },
+      scales:{
+        x:{ ticks:{ stepSize:1, font:{size:10} }, grid:{ color:'#c9bd9f55' } },
+        y:{ ticks:{ font:{size:10.5} }, grid:{ display:false } }
+      },
+      onHover:(evt, els, chart)=>{ chart.canvas.style.cursor = els.length ? 'pointer' : 'default'; },
+      onClick:(evt, els)=>{
+        if(!els.length) return;
+        const label = forumChart.data.labels[els[0].index];
+        toggleFilter('forum:'+label);
+      }
+    }
+  });
+
+  const subjCounts = countBy(DATA, 'Subject-Matter');
+  subjectChart = new Chart(document.getElementById('subjectChart'), {
+    type:'bar',
+    data:{
+      labels:Object.keys(subjCounts),
+      datasets:[{
+        data:Object.values(subjCounts),
+        backgroundColor: COLORS.inkSoft,
+        hoverBackgroundColor: COLORS.ink,
+        borderRadius:2,
+        barThickness: 14
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ display:false },
+        title:{ display:true, text:'MATTERS BY SUBJECT', font:{size:11, weight:'bold'}, color:COLORS.ink },
+        tooltip:{ backgroundColor: COLORS.ink },
+        datalabels:{
+          anchor:'end', align:'right',
+          color: COLORS.ink,
+          font:{ family:"'Courier New', monospace", weight:'bold', size:11 }
+        }
+      },
+      layout:{ padding:{ right: 18 } },
+      scales:{
+        x:{ ticks:{ stepSize:1, font:{size:10} }, grid:{ color:'#c9bd9f55' } },
+        y:{ ticks:{ font:{size:10.5} }, grid:{ display:false } }
+      },
+      onHover:(evt, els, chart)=>{ chart.canvas.style.cursor = els.length ? 'pointer' : 'default'; },
+      onClick:(evt, els)=>{
+        if(!els.length) return;
+        const label = subjectChart.data.labels[els[0].index];
+        toggleFilter('subject:'+label);
+      }
+    }
+  });
+}
+
+function toggleFilter(f){
+  const [kind] = f.split(':');
+  // status and type are single-select-ish per kind isn't required; allow multiple across kinds, toggle same one off
+  if(state.filters.has(f)){
+    state.filters.delete(f);
+  } else {
+    state.filters.add(f);
+  }
+  render();
+}
+
+function matchesFilters(row){
+  if(state.filters.size === 0) return true;
+  // group filters by kind; within a kind, OR; across kinds, AND
+  const groups = {};
+  state.filters.forEach(f=>{
+    const idx = f.indexOf(':');
+    const kind = f.slice(0,idx), val = f.slice(idx+1);
+    (groups[kind] = groups[kind]||[]).push(val);
+  });
+  return Object.entries(groups).every(([kind, vals])=>{
+    let field;
+    if(kind==='status') field = row['Pending/Disposed'];
+    else if(kind==='type') field = row['Type'];
+    else if(kind==='forum') field = row['Forum'];
+    else if(kind==='subject') field = row['Subject-Matter'];
+    return vals.includes((field||'').trim());
+  });
+}
+
+function matchesSearch(row){
+  if(!state.search) return true;
+  const q = state.search.toLowerCase();
+  return ['Title','Counsel','Description','Case Updates','Case Number','Forum']
+    .some(k => (row[k]||'').toLowerCase().includes(q));
+}
+
+function render(){
+  const filtered = DATA.filter(r => matchesFilters(r) && matchesSearch(r));
+
+  // KPIs
+  document.getElementById('kpiTotal').textContent = DATA.length;
+  document.getElementById('kpiPending').textContent = DATA.filter(r=>r['Pending/Disposed']==='Pending').length;
+  document.getElementById('kpiDisposed').textContent = DATA.filter(r=>r['Pending/Disposed']==='Disposed').length;
+  document.getElementById('kpiRegulatory').textContent = DATA.filter(r=>r['Type']==='Regulatory').length;
+  document.getElementById('kpiGeneral').textContent = DATA.filter(r=>r['Type']==='General').length;
+
+  // active states on KPI/chips
+  document.querySelectorAll('.kpi').forEach(el=>{
+    const f = el.dataset.filter;
+    if(f==='all'){ el.classList.toggle('active', state.filters.size===0 && !state.search); }
+    else { el.classList.toggle('active', state.filters.has(f)); }
+  });
+  document.querySelectorAll('.chip').forEach(el=>{
+    el.classList.toggle('on', state.filters.has(el.dataset.filter));
+  });
+  document.getElementById('clearFilters').style.display = (state.filters.size||state.search) ? 'inline' : 'none';
+
+  document.getElementById('resultCount').textContent = `${filtered.length} of ${DATA.length} matters`;
+
+  // list
+  const list = document.getElementById('caseList');
+  const empty = document.getElementById('emptyState');
+  list.innerHTML = '';
+  if(filtered.length === 0){
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    filtered
+      .slice()
+      .sort((a,b)=> (parseDate(b['Date of filing'])||0) - (parseDate(a['Date of filing'])||0))
+      .forEach((row, i) => list.appendChild(buildCaseEl(row, i)));
+  }
+}
+
+function buildCaseEl(row, i){
+  const wrap = document.createElement('div');
+  wrap.className = 'case';
+  const statusClass = row['Pending/Disposed']==='Pending' ? 'pending' : 'disposed';
+
+  wrap.innerHTML = `
+    <div class="case-row">
+      <div class="stamp ${statusClass}">${row['Pending/Disposed']}</div>
+      <div class="case-date">${fmtDate(row['Date of filing'])}</div>
+      <div class="case-title">
+        <span class="case-num">${escapeHtml(row['Case Number'])}</span>
+        ${escapeHtml(firstLine(row['Title']))}
+      </div>
+      <div class="case-forum">${escapeHtml(row['Forum'])}</div>
+      <div class="case-tags">
+        <span class="tag">${escapeHtml(row['Type'])}</span>
+        <span class="tag">${escapeHtml((row['Subject-Matter']||'').trim())}</span>
+      </div>
+      <div class="chevron">▸</div>
+    </div>
+    <div class="case-detail">
+      <div class="case-detail-inner">
+        <div class="detail-block">
+          <h4>Description</h4>
+          <p>${escapeHtml(row['Description'])}</p>
+        </div>
+        <div class="detail-block">
+          <h4>Latest Update</h4>
+          <p>${escapeHtml(row['Case Updates'] || '— none recorded —')}</p>
+        </div>
+        <div class="detail-block">
+          <div class="meta-line"><span>Counsel</span><span>${escapeHtml(row['Counsel'])}</span></div>
+          <div class="meta-line"><span>Last Date of Hearing</span><span>${escapeHtml(row['LDoH']||'—')}</span></div>
+          <div class="meta-line"><span>Next Date of Hearing</span><span>${escapeHtml(row['NDoH']||'—')}</span></div>
+          <div class="meta-line"><span>Full Title</span><span></span></div>
+        </div>
+        <div class="detail-block">
+          <h4>Full Case Title</h4>
+          <p>${escapeHtml(row['Title'])}</p>
+        </div>
+      </div>
+    </div>
+  `;
+  wrap.querySelector('.case-row').addEventListener('click', ()=> wrap.classList.toggle('open'));
+  return wrap;
+}
+
+function firstLine(s){
+  if(!s) return '';
+  return s.split('\n')[0];
+}
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// wire up KPI + chip clicks
+document.querySelectorAll('.kpi').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const f = el.dataset.filter;
+    if(f==='all'){ state.filters.clear(); state.search=''; document.getElementById('searchBox').value=''; }
+    else toggleFilter(f);
+    render();
+  });
+});
+document.querySelectorAll('.chip').forEach(el=>{
+  el.addEventListener('click', ()=> toggleFilter(el.dataset.filter));
+});
+document.getElementById('clearFilters').addEventListener('click', ()=>{
+  state.filters.clear(); state.search=''; document.getElementById('searchBox').value=''; render();
+});
+document.getElementById('searchBox').addEventListener('input', (e)=>{
+  state.search = e.target.value.trim();
+  render();
+});
+
+document.getElementById('sealCount').textContent = DATA.length;
+buildCharts();
+render();
+</script>
+</body>
+</html>
